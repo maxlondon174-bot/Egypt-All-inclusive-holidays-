@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Egypt All-Inclusive Holidays</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f9; color: #1a1a1a; }
+    header { background: #003580; color: white; padding: 20px; text-align: center; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .card img { width: 100%; height: 190px; object-fit: cover; }
+    .card-body { padding: 16px; }
+    .price { font-size: 1.2rem; font-weight: bold; color: #0071c2; margin: 8px 0; }
+    input, textarea, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; }
+    button { background: #0071c2; color: white; border: none; font-weight: bold; cursor: pointer; }
+    .admin-box { background: white; padding: 20px; border-radius: 10px; margin-top: 40px; border: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Egypt All-Inclusive Holidays</h1>
+    <p>Direct Resort & Villa Bookings</p>
+  </header>
+
+  <div class="container">
+    <h2>Available Properties</h2>
+    <div id="properties" class="grid">Loading properties...</div>
+
+    <div class="admin-box">
+      <h3>Owner Panel: Add a New Property</h3>
+      <input id="apiKey" type="password" placeholder="Your Admin API Key" />
+      <input id="title" placeholder="Property Name" />
+      <input id="location" placeholder="Location (e.g. Hurghada, Egypt)" />
+      <input id="price" type="number" placeholder="Price per night (£)" />
+      <input id="imageUrl" placeholder="Image URL (https://...)" />
+      <textarea id="desc" placeholder="Description & all-inclusive perks"></textarea>
+      <button onclick="addProperty()">Publish Property</button>
+    </div>
+  </div>
+
+  <script>
+    async function loadProperties() {
+      const res = await fetch('/api/properties');
+      const data = await res.json();
+      const container = document.getElementById('properties');
+      container.innerHTML = data.properties.map(p => `
+        <div class="card">
+          <img src="${p.image_url || 'https://images.unsplash.com/photo-1539768942893-daf53e448371?w=800'}" alt="${p.title}" />
+          <div class="card-body">
+            <h3>${p.title}</h3>
+            <small>${p.location}</small>
+            <p>${p.description}</p>
+            <div class="price">£${p.price_per_night} / night</div>
+            <form onsubmit="bookProperty(event, ${p.id})">
+              <input name="name" placeholder="Your Full Name" required />
+              <input name="email" type="email" placeholder="Your Email" required />
+              <label>Check-in: <input name="checkin" type="date" required /></label>
+              <label>Check-out: <input name="checkout" type="date" required /></label>
+              <button type="submit">Book Now</button>
+            </form>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function bookProperty(e, propertyId) {
+      e.preventDefault();
+      const f = e.target;
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          property_id: propertyId,
+          guest_name: f.name.value,
+          guest_email: f.email.value,
+          check_in: f.checkin.value,
+          check_out: f.checkout.value
+        })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      if (res.ok) f.reset();
+    }
+
+    async function addProperty() {
+      const res = await fetch('/api/properties', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': document.getElementById('apiKey').value
+        },
+        body: JSON.stringify({
+          title: document.getElementById('title').value,
+          location: document.getElementById('location').value,
+          price_per_night: document.getElementById('price').value,
+          image_url: document.getElementById('imageUrl').value,
+          description: document.getElementById('desc').value
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert('Property added!');
+        loadProperties();
+      } else {
+        alert(data.error);
+      }
+    }
+
+    loadProperties();
+  </script>
+</body>
+</html>
